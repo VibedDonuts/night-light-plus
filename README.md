@@ -4,6 +4,9 @@ A native Cinnamon applet providing smooth solar color temperature, software gamm
 
 Inspired by [Tyrrrz/LightBulb](https://github.com/Tyrrrz/LightBulb) — written from scratch in CJS for Cinnamon.
 
+> [!WARNING]
+> **Vibecoded project:** This applet was written entirely with AI. Please read [About & AI Transparency](#about--ai-transparency) below for details on testing, maintenance, and contributions.
+
 ## Features (v2.1)
 
 - **100% async native Wayland & X11 gamma engine**: adjusts all active monitors directly through `org.cinnamon.Muffin.DisplayConfig` (`SetCrtcGamma`), with automatic recovery after monitor hotplug, suspend/resume (`logind`), and screen unlock (`ScreenSaver`).
@@ -75,6 +78,8 @@ When **Disable Cinnamon built-in Night Light while active** is enabled (default)
   grep -i "night-light-plus" ~/.xsession-errors || echo "No entries found"
   ```
 
-## AI Transparency
+## About & AI Transparency
 
-This applet is a "vibecoded" project built primarily with AI and maintained under [`VibedDonuts`](https://github.com/VibedDonuts).
+This applet was developed entirely with AI ("vibecoded") and is maintained under [`VibedDonuts`](https://github.com/VibedDonuts). It started because I couldn't find similar applets that worked properly on Linux Mint 27. After tailoring it to my own needs, since I had the chance, I also added several other features that the community had been requesting in similar projects.
+
+I have personally tested the features I use day to day, though some of the extra options may not have been tested 100%. If you run into any bugs or want to fork the project to improve or rewrite things properly, you are more than welcome, and feel free to open an issue to let me know. I likely won't keep this repository actively updated on a regular basis, unless I decide to add something else I want for myself or come across a bug that needs fixing.
