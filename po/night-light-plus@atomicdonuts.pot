@@ -1,0 +1,281 @@
+# Translation template for Night Light Plus (night-light-plus@atomicdonuts)
+msgid ""
+msgstr ""
+"Project-Id-Version: night-light-plus@atomicdonuts 1.0.0\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Night Light Plus"
+msgstr ""
+
+msgid "Initializing…"
+msgstr ""
+
+msgid "Configure Night Light Plus"
+msgstr ""
+
+msgid "Click or drag along the curve to preview any time of day"
+msgstr ""
+
+msgid "Preview 24h"
+msgstr ""
+
+msgid "Stop preview"
+msgstr ""
+
+msgid "Simulate a full 24-hour cycle on screen"
+msgstr ""
+
+msgid "Preview speed (click to cycle: 0.5x, 1x, 2x)"
+msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Night"
+msgstr ""
+
+msgid "Color temperature"
+msgstr ""
+
+msgid "Brightness (gamma)"
+msgstr ""
+
+msgid "Reset temperature to default"
+msgstr ""
+
+msgid "Reset brightness to default"
+msgstr ""
+
+msgid "Reset to default (%dK)"
+msgstr ""
+
+msgid "Reset to default (%d%%)"
+msgstr ""
+
+msgid "Mild"
+msgstr ""
+
+msgid "Balanced"
+msgstr ""
+
+msgid "Warm"
+msgstr ""
+
+msgid "Candle"
+msgstr ""
+
+msgid "Pause for"
+msgstr ""
+
+msgid "30 min"
+msgstr ""
+
+msgid "1 hour"
+msgstr ""
+
+msgid "Pause Night Light Plus for 30 minutes"
+msgstr ""
+
+msgid "Pause Night Light Plus for 1 hour"
+msgstr ""
+
+msgid "Until sunrise"
+msgstr ""
+
+msgid "Until sunset"
+msgstr ""
+
+msgid "Until next"
+msgstr ""
+
+msgid "Pause until the next solar transition"
+msgstr ""
+
+msgid "Pause: %s"
+msgstr ""
+
+msgid "Force Night until sunrise"
+msgstr ""
+
+msgid "Immediately apply Night profile until the next sunrise"
+msgstr ""
+
+msgid "Resume schedule"
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+msgid "Paused until %s"
+msgstr ""
+
+msgid "Forced Night"
+msgstr ""
+
+msgid "Forced Night until %s"
+msgstr ""
+
+msgid "Disable for %s"
+msgstr ""
+
+msgid "Re-enable for %s"
+msgstr ""
+
+msgid "Add \"%s\" to excluded apps"
+msgstr ""
+
+msgid "Remove \"%s\" from excluded apps"
+msgstr ""
+
+msgid "Display unavailable"
+msgstr ""
+
+msgid "Preview %s"
+msgstr ""
+
+msgid "Preview (%s)"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "System Night Light active"
+msgstr ""
+
+msgid "Paused (fullscreen)"
+msgstr ""
+
+msgid "Paused (%s)"
+msgstr ""
+
+msgid "Sunset transition"
+msgstr ""
+
+msgid "Sunrise transition"
+msgstr ""
+
+msgid "Sunset in %s"
+msgstr ""
+
+msgid "Sunrise in %s"
+msgstr ""
+
+msgid "%s left"
+msgstr ""
+
+msgid "Returning…"
+msgstr ""
+
+msgid "Location detected: %s (%.2f°, %.2f°)"
+msgstr ""
+
+msgid "Location detected: %.2f°, %.2f°"
+msgstr ""
+
+msgid "Could not detect location: %s"
+msgstr ""
+
+msgid "Movie"
+msgstr ""
+
+msgid "Darkroom"
+msgstr ""
+
+msgid "Force Night"
+msgstr ""
+
+msgid "Toggle Movie Mode (balanced warmth for video)"
+msgstr ""
+
+msgid "Toggle Darkroom Mode (red-only light for dark rooms)"
+msgstr ""
+
+msgid "Movie Mode"
+msgstr ""
+
+msgid "Darkroom Mode"
+msgstr ""
+
+msgid "Movie Mode active"
+msgstr ""
+
+msgid "Movie Mode until %s"
+msgstr ""
+
+msgid "Darkroom Mode active"
+msgstr ""
+
+msgid "Darkroom Mode until %s"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "RED"
+msgstr ""
+
+msgid "Re-sync hardware backlight"
+msgstr ""
+
+msgid "Hardware backlight sync paused after manual brightness change. Click to resume."
+msgstr ""
+
+msgid "Disable Night Light Plus on %s"
+msgstr ""
+
+msgid "Enable Night Light Plus on %s"
+msgstr ""
+
+msgid "Detected %d new monitor(s)."
+msgstr ""
+
+msgid "Monitor list is up to date (%d connected)."
+msgstr ""
+
+msgid "Snooze 5m"
+msgstr ""
+
+msgid "Skip"
+msgstr ""
+
+msgid "Reset eye-break timer"
+msgstr ""
+
+msgid "Eye break: %ds left"
+msgstr ""
+
+msgid "Break snoozed: %dm"
+msgstr ""
+
+msgid "Eye break in %dm"
+msgstr ""
+
+msgid "20-20-20 Eye Break — Look at something distant for %ds"
+msgstr ""
+
+msgid "Click a node to edit it, or drag elsewhere to preview any time of day"
+msgstr ""
+
+msgid "Previous keyframe"
+msgstr ""
+
+msgid "Next keyframe"
+msgstr ""
+
+msgid "Edit keyframes & curve settings"
+msgstr ""
+
+msgid "Applied curve preset: %s"
+msgstr ""
+
+msgid "Next (%s) in %s"
+msgstr ""
+
+msgid "Keyframe"
+msgstr ""
+
+msgid "Until %s"
+msgstr ""

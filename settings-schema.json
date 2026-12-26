@@ -1,0 +1,562 @@
+{
+    "layout": {
+        "type": "layout",
+        "pages": ["page-profiles", "page-schedule", "page-curve", "page-displays", "page-automation", "page-extras"],
+        "page-profiles": {
+            "type": "page",
+            "title": "Profiles & Modes",
+            "sections": ["sec-profiles", "sec-modes"]
+        },
+        "page-schedule": {
+            "type": "page",
+            "title": "Schedule",
+            "sections": ["sec-schedule"]
+        },
+        "page-curve": {
+            "type": "page",
+            "title": "Curve",
+            "sections": ["sec-curve-mode", "sec-curve-solar", "sec-curve-custom"]
+        },
+        "page-displays": {
+            "type": "page",
+            "title": "Displays",
+            "sections": ["sec-monitors", "sec-backlight"]
+        },
+        "page-automation": {
+            "type": "page",
+            "title": "Automation",
+            "sections": ["sec-windows", "sec-power", "sec-eyebreak"]
+        },
+        "page-extras": {
+            "type": "page",
+            "title": "Extras & Shortcuts",
+            "sections": ["sec-panel", "sec-hooks", "sec-shortcuts"]
+        },
+        "sec-profiles": {
+            "type": "section",
+            "title": "Day & Night Profiles",
+            "keys": ["enabled", "dayTemperature", "dayBrightness", "nightTemperature", "nightBrightness", "resetProfilesBtn"]
+        },
+        "sec-modes": {
+            "type": "section",
+            "title": "Specialty Viewing Modes",
+            "keys": ["movieTemperature", "movieBrightness", "darkroomBrightness", "specialModeDuration"]
+        },
+        "sec-schedule": {
+            "type": "section",
+            "title": "Schedule & Transition",
+            "keys": ["scheduleMode", "locationMode", "latitude", "longitude", "detectLocationBtn", "manualSunrise", "manualSunset", "transitionDuration", "transitionOffset", "resetScheduleBtn"]
+        },
+        "sec-curve-mode": {
+            "type": "section",
+            "title": "Curve Shape",
+            "keys": ["curveMode", "curveModeInfo", "resetCurveBtn"]
+        },
+        "sec-curve-solar": {
+            "type": "section",
+            "title": "Continuous Solar (NOAA)",
+            "dependency": "curveMode=solar-continuous",
+            "keys": ["solarCurveSpread", "solarSeasonalAdapt"]
+        },
+        "sec-curve-custom": {
+            "type": "section",
+            "title": "Multi-Phase Keyframes",
+            "dependency": "curveMode<=custom-spline",
+            "keys": ["curvePreset", "applyCurvePresetBtn", "curveKeyframes"]
+        },
+        "sec-monitors": {
+            "type": "section",
+            "title": "Per-Monitor Overrides",
+            "keys": ["monitorOverrides", "refreshMonitorsBtn"]
+        },
+        "sec-backlight": {
+            "type": "section",
+            "title": "Hardware Backlight Sync (Opt-in)",
+            "keys": ["hardwareBacklightSync", "subZeroThreshold", "enableDdcutil"]
+        },
+        "sec-windows": {
+            "type": "section",
+            "title": "Windows & Coexistence",
+            "keys": ["pauseOnFullscreen", "excludedApps", "smoothTransitionMs", "disableSystemNightLight"]
+        },
+        "sec-power": {
+            "type": "section",
+            "title": "Battery & Idle Dimming",
+            "keys": ["batteryDimEnabled", "batteryBrightOffset", "idleDimEnabled", "idleDimMinutes", "idleDimAmount"]
+        },
+        "sec-eyebreak": {
+            "type": "section",
+            "title": "20-20-20 Eye Break Timer",
+            "keys": ["eyeBreakEnabled", "eyeBreakIntervalMin", "eyeBreakDurationSec", "eyeBreakSoftDim", "eyeBreakDimAmount", "resetAutomationBtn"]
+        },
+        "sec-panel": {
+            "type": "section",
+            "title": "Panel & Popup",
+            "keys": ["showTempLabel", "scrollAction", "popupWidth"]
+        },
+        "sec-hooks": {
+            "type": "section",
+            "title": "Phase-Change Hook Script",
+            "keys": ["hookScriptPath", "hookInfoLabel"]
+        },
+        "sec-shortcuts": {
+            "type": "section",
+            "title": "Keyboard Shortcuts",
+            "keys": ["keyOpen", "keyToggle", "keyPauseUntilNext", "keyMovieMode", "keyDarkroomMode", "resetAllBtn"]
+        }
+    },
+    "enabled": {
+        "type": "switch",
+        "default": true,
+        "description": "Enable Night Light Plus"
+    },
+    "dayTemperature": {
+        "type": "spinbutton",
+        "default": 6500,
+        "min": 1500,
+        "max": 6600,
+        "step": 50,
+        "units": "K",
+        "description": "Day color temperature"
+    },
+    "dayBrightness": {
+        "type": "spinbutton",
+        "default": 100,
+        "min": 20,
+        "max": 100,
+        "step": 1,
+        "units": "%",
+        "description": "Day gamma brightness"
+    },
+    "nightTemperature": {
+        "type": "spinbutton",
+        "default": 3400,
+        "min": 1500,
+        "max": 6600,
+        "step": 50,
+        "units": "K",
+        "description": "Night color temperature"
+    },
+    "nightBrightness": {
+        "type": "spinbutton",
+        "default": 85,
+        "min": 20,
+        "max": 100,
+        "step": 1,
+        "units": "%",
+        "description": "Night gamma brightness"
+    },
+    "resetProfilesBtn": {
+        "type": "button",
+        "description": "Reset profiles to defaults",
+        "callback": "onResetProfiles"
+    },
+    "movieTemperature": {
+        "type": "spinbutton",
+        "default": 4500,
+        "min": 1500,
+        "max": 6600,
+        "step": 50,
+        "units": "K",
+        "description": "Movie Mode color temperature"
+    },
+    "movieBrightness": {
+        "type": "spinbutton",
+        "default": 95,
+        "min": 20,
+        "max": 100,
+        "step": 1,
+        "units": "%",
+        "description": "Movie Mode brightness"
+    },
+    "darkroomBrightness": {
+        "type": "spinbutton",
+        "default": 65,
+        "min": 20,
+        "max": 100,
+        "step": 1,
+        "units": "%",
+        "description": "Darkroom (red-only) brightness"
+    },
+    "specialModeDuration": {
+        "type": "combobox",
+        "default": "manual",
+        "options": {
+            "Until turned off": "manual",
+            "Until next solar transition": "until-next"
+        },
+        "description": "Duration for Movie / Darkroom modes"
+    },
+    "scheduleMode": {
+        "type": "combobox",
+        "default": "solar",
+        "options": {
+            "Automatic (solar)": "solar",
+            "Manual times": "manual"
+        },
+        "description": "Schedule mode"
+    },
+    "locationMode": {
+        "type": "combobox",
+        "default": "timezone",
+        "options": {
+            "From system timezone": "timezone",
+            "Automatic (IP geolocation)": "auto",
+            "Manual coordinates": "manual"
+        },
+        "description": "Location source",
+        "dependency": "scheduleMode=solar"
+    },
+    "latitude": {
+        "type": "spinbutton",
+        "default": 41.90,
+        "min": -89.0,
+        "max": 89.0,
+        "step": 0.01,
+        "units": "°",
+        "description": "Latitude",
+        "dependency": "scheduleMode=solar"
+    },
+    "longitude": {
+        "type": "spinbutton",
+        "default": 12.48,
+        "min": -180.0,
+        "max": 180.0,
+        "step": 0.01,
+        "units": "°",
+        "description": "Longitude",
+        "dependency": "scheduleMode=solar"
+    },
+    "detectLocationBtn": {
+        "type": "button",
+        "description": "Detect latitude & longitude now",
+        "callback": "onDetectLocation",
+        "dependency": "scheduleMode=solar",
+        "tooltip": "Look up approximate coordinates from your IP address (HTTPS) and fill latitude/longitude"
+    },
+    "manualSunrise": {
+        "type": "entry",
+        "default": "07:00",
+        "description": "Manual sunrise time (HH:MM)",
+        "dependency": "scheduleMode=manual"
+    },
+    "manualSunset": {
+        "type": "entry",
+        "default": "20:00",
+        "description": "Manual sunset time (HH:MM)",
+        "dependency": "scheduleMode=manual"
+    },
+    "transitionDuration": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 5,
+        "max": 180,
+        "step": 5,
+        "units": "min",
+        "description": "Transition duration",
+        "dependency": "curveMode=trapezoid"
+    },
+    "transitionOffset": {
+        "type": "scale",
+        "default": 0,
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "description": "Transition offset (0% before sunset, 50% centered, 100% after sunset)",
+        "tooltip": "0%: transition finishes at sunset and starts at sunrise. 50%: centered on sunrise/sunset. 100%: starts at sunset and finishes at sunrise.",
+        "dependency": "curveMode=trapezoid"
+    },
+    "resetScheduleBtn": {
+        "type": "button",
+        "description": "Reset schedule to defaults",
+        "callback": "onResetSchedule"
+    },
+    "curveMode": {
+        "type": "combobox",
+        "default": "trapezoid",
+        "options": {
+            "Classic trapezoid": "trapezoid",
+            "Continuous solar (NOAA)": "solar-continuous",
+            "Custom polygon (linear)": "custom-polygon",
+            "Custom smooth spline": "custom-spline"
+        },
+        "description": "Curve style",
+        "tooltip": "Choose how color temperature and brightness evolve over 24 hours."
+    },
+    "curveModeInfo": {
+        "type": "label",
+        "description": "Classic trapezoid uses Day/Night profiles with sunrise & sunset ramps.\nContinuous solar follows real sun elevation all day.\nPolygon & Smooth spline interpolate your custom keyframes around midnight."
+    },
+    "solarCurveSpread": {
+        "type": "scale",
+        "default": 60,
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "description": "Curve gradualness (0% crisp twilight, 100% all-day evolution)",
+        "tooltip": "Controls how wide the continuous solar elevation curve spans between deep night and peak daylight."
+    },
+    "solarSeasonalAdapt": {
+        "type": "switch",
+        "default": false,
+        "description": "Seasonal peak adaptation",
+        "tooltip": "When enabled, lower winter midday sun naturally produces a slightly warmer peak than high summer noon."
+    },
+    "curvePreset": {
+        "type": "combobox",
+        "default": "circadian",
+        "options": {
+            "Circadian (6 points)": "circadian",
+            "Workday (5 points)": "workday",
+            "Gentle wind-down (5 points)": "winddown",
+            "Early bird (5 points)": "earlybird"
+        },
+        "description": "Keyframe preset"
+    },
+    "applyCurvePresetBtn": {
+        "type": "button",
+        "description": "Apply selected preset",
+        "callback": "onApplyCurvePreset",
+        "tooltip": "Replace the keyframe table below with the selected preset."
+    },
+    "curveKeyframes": {
+        "type": "list",
+        "description": "Keyframes (sorted automatically, wraps across midnight)",
+        "columns": [
+            {"id": "time", "title": "Time (HH:MM)", "type": "string", "default": "12:00"},
+            {"id": "temp", "title": "Temp (K)", "type": "integer", "min": 1500, "max": 6600, "default": 6500},
+            {"id": "bright", "title": "Brightness (%)", "type": "integer", "min": 20, "max": 100, "default": 100}
+        ],
+        "default": [
+            {"time": "06:30", "temp": 4200, "bright": 90},
+            {"time": "09:30", "temp": 6200, "bright": 100},
+            {"time": "13:00", "temp": 6500, "bright": 100},
+            {"time": "17:00", "temp": 5200, "bright": 95},
+            {"time": "20:30", "temp": 3400, "bright": 85},
+            {"time": "23:00", "temp": 2400, "bright": 75}
+        ],
+        "tooltip": "Define 2 or more times of day. In the popup, click any node on the chart to tweak its temperature and brightness."
+    },
+    "resetCurveBtn": {
+        "type": "button",
+        "description": "Reset curve settings to defaults",
+        "callback": "onResetCurve"
+    },
+    "monitorOverrides": {
+        "type": "list",
+        "description": "Monitor overrides (matched by connector name)",
+        "columns": [
+            {"id": "connector", "title": "Monitor", "type": "string", "default": "eDP-1"},
+            {"id": "enabled", "title": "Enabled", "type": "boolean", "default": true},
+            {"id": "tempOffset", "title": "Temp Offset (K)", "type": "integer", "min": -2000, "max": 2000, "default": 0},
+            {"id": "brightOffset", "title": "Brightness Offset (%)", "type": "integer", "min": -50, "max": 50, "default": 0}
+        ],
+        "default": [],
+        "tooltip": "Exclude specific monitors or apply temperature/brightness offsets per display."
+    },
+    "refreshMonitorsBtn": {
+        "type": "button",
+        "description": "Detect connected monitors",
+        "callback": "onRefreshMonitors",
+        "tooltip": "Populate the list with currently connected monitors without overwriting existing offsets."
+    },
+    "hardwareBacklightSync": {
+        "type": "switch",
+        "default": false,
+        "description": "Sync hardware backlight (sub-zero dimming)",
+        "tooltip": "Lowers real backlight down to the threshold first, then uses software gamma below it. Automatically yields if you press laptop Fn brightness keys."
+    },
+    "subZeroThreshold": {
+        "type": "spinbutton",
+        "default": 20,
+        "min": 10,
+        "max": 50,
+        "step": 5,
+        "units": "%",
+        "description": "Sub-zero hardware floor",
+        "dependency": "hardwareBacklightSync"
+    },
+    "enableDdcutil": {
+        "type": "switch",
+        "default": false,
+        "description": "Use ddcutil for external monitors (optional)",
+        "dependency": "hardwareBacklightSync",
+        "tooltip": "Requires the ddcutil package and i2c permissions. Writes are async and debounced."
+    },
+    "pauseOnFullscreen": {
+        "type": "switch",
+        "default": true,
+        "description": "Automatically pause on fullscreen windows"
+    },
+    "excludedApps": {
+        "type": "entry",
+        "default": "",
+        "description": "Excluded applications (comma-separated)",
+        "tooltip": "Automatically pause when a matching window is focused (WM_CLASS or title), e.g.: gimp, darktable, krita, vlc"
+    },
+    "smoothTransitionMs": {
+        "type": "spinbutton",
+        "default": 900,
+        "min": 0,
+        "max": 3000,
+        "step": 100,
+        "units": "ms",
+        "description": "Fade duration for pause/resume and modes"
+    },
+    "disableSystemNightLight": {
+        "type": "switch",
+        "default": true,
+        "description": "Disable Cinnamon built-in Night Light while active",
+        "tooltip": "Prevents conflicts with csd-color. The previous state is restored when the applet is removed."
+    },
+    "batteryDimEnabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Apply brightness offset on battery power"
+    },
+    "batteryBrightOffset": {
+        "type": "spinbutton",
+        "default": -10,
+        "min": -40,
+        "max": 0,
+        "step": 1,
+        "units": "%",
+        "description": "Battery brightness offset",
+        "dependency": "batteryDimEnabled"
+    },
+    "idleDimEnabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Dim screen gently when idle"
+    },
+    "idleDimMinutes": {
+        "type": "spinbutton",
+        "default": 5,
+        "min": 1,
+        "max": 30,
+        "step": 1,
+        "units": "min",
+        "description": "Idle delay before dimming",
+        "dependency": "idleDimEnabled"
+    },
+    "idleDimAmount": {
+        "type": "spinbutton",
+        "default": 25,
+        "min": 5,
+        "max": 60,
+        "step": 5,
+        "units": "%",
+        "description": "Idle dim reduction",
+        "dependency": "idleDimEnabled"
+    },
+    "eyeBreakEnabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Enable 20-20-20 eye-break reminders"
+    },
+    "eyeBreakIntervalMin": {
+        "type": "spinbutton",
+        "default": 20,
+        "min": 5,
+        "max": 60,
+        "step": 5,
+        "units": "min",
+        "description": "Work interval between breaks",
+        "dependency": "eyeBreakEnabled"
+    },
+    "eyeBreakDurationSec": {
+        "type": "spinbutton",
+        "default": 20,
+        "min": 10,
+        "max": 60,
+        "step": 5,
+        "units": "s",
+        "description": "Break duration",
+        "dependency": "eyeBreakEnabled"
+    },
+    "eyeBreakSoftDim": {
+        "type": "switch",
+        "default": true,
+        "description": "Gently dim screen during break",
+        "dependency": "eyeBreakEnabled"
+    },
+    "eyeBreakDimAmount": {
+        "type": "spinbutton",
+        "default": 15,
+        "min": 5,
+        "max": 40,
+        "step": 5,
+        "units": "%",
+        "description": "Break dim reduction",
+        "dependency": "eyeBreakSoftDim"
+    },
+    "resetAutomationBtn": {
+        "type": "button",
+        "description": "Reset automation to defaults",
+        "callback": "onResetAutomation"
+    },
+    "showTempLabel": {
+        "type": "switch",
+        "default": false,
+        "description": "Show current temperature on panel"
+    },
+    "scrollAction": {
+        "type": "combobox",
+        "default": "none",
+        "options": {
+            "Disabled (default)": "none",
+            "Temperature (Shift: Brightness)": "temp",
+            "Brightness (Shift: Temperature)": "bright"
+        },
+        "description": "Panel icon scroll wheel action"
+    },
+    "popupWidth": {
+        "type": "spinbutton",
+        "default": 340,
+        "min": 300,
+        "max": 480,
+        "step": 10,
+        "units": "px",
+        "description": "Popup width"
+    },
+    "hookScriptPath": {
+        "type": "filechooser",
+        "default": "",
+        "description": "Hook script path (optional)",
+        "tooltip": "Executed asynchronously on real phase changes (never during preview/scrub)."
+    },
+    "hookInfoLabel": {
+        "type": "label",
+        "description": "Arguments: period-changed <oldPhase> <newPhase>\nEnv vars: NLP_OLD_PHASE, NLP_NEW_PHASE, NLP_TEMPERATURE, NLP_BRIGHTNESS"
+    },
+    "keyOpen": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Open Night Light Plus popup"
+    },
+    "keyToggle": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Toggle Night Light Plus on/off"
+    },
+    "keyPauseUntilNext": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Pause until next transition / resume"
+    },
+    "keyMovieMode": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Toggle Movie Mode"
+    },
+    "keyDarkroomMode": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Toggle Darkroom (red-only) Mode"
+    },
+    "resetAllBtn": {
+        "type": "button",
+        "description": "Reset all settings to defaults",
+        "callback": "onResetAll"
+    }
+}

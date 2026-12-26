@@ -1,0 +1,341 @@
+/* Theme-native styling for Night Light Plus (compatible with Mint-Y / Mint-L light & dark) */
+
+.nlp-popup {
+    padding: 4px 0 6px 0;
+}
+
+.nlp-header {
+    padding: 4px 12px 6px 12px;
+    spacing: 8px;
+}
+
+.nlp-header-text {
+    spacing: 2px;
+}
+
+.nlp-title {
+    font-weight: bold;
+    font-size: 1.05em;
+}
+
+.nlp-subtitle {
+    font-size: 0.84em;
+    opacity: 0.74;
+    font-feature-settings: "tnum";
+}
+
+.nlp-header-controls {
+    spacing: 6px;
+}
+
+.nlp-icon-button {
+    border-radius: 99px;
+    padding: 5px;
+    min-width: 24px;
+    min-height: 24px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    transition-duration: 120ms;
+}
+
+.nlp-icon-button:hover {
+    background-color: rgba(128, 128, 128, 0.2);
+}
+
+.nlp-icon-button:active {
+    background-color: rgba(128, 128, 128, 0.32);
+}
+
+/* 24h Solar Curve Chart */
+.nlp-chart-container {
+    margin: 2px 12px 6px 12px;
+    padding: 6px 6px 6px 6px;
+    border-radius: 8px;
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    spacing: 6px;
+}
+
+.nlp-chart-area {
+    height: 84px;
+}
+
+.nlp-chart-controls {
+    spacing: 6px;
+}
+
+.nlp-compact-button {
+    padding: 4px 8px;
+    font-size: 0.82em;
+}
+
+.nlp-speed-button {
+    min-width: 40px;
+}
+
+.nlp-speed-label {
+    font-weight: bold;
+    font-feature-settings: "tnum";
+}
+
+/* Day / Night Profile Tabs & Sliders */
+.nlp-profile-section {
+    padding: 2px 12px 6px 12px;
+    spacing: 7px;
+}
+
+.nlp-tabs {
+    spacing: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background-color: rgba(128, 128, 128, 0.1);
+}
+
+.nlp-tab {
+    padding: 5px 10px;
+    border-radius: 6px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    spacing: 6px;
+    transition-duration: 120ms;
+}
+
+.nlp-tab:hover {
+    background-color: rgba(128, 128, 128, 0.16);
+}
+
+.nlp-tab-selected {
+    background-color: rgba(128, 128, 128, 0.26);
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    font-weight: bold;
+}
+
+.nlp-tab-label {
+    font-size: 0.9em;
+}
+
+/* Custom Curve Keyframe Navigator Bar */
+.nlp-keyframe-bar {
+    spacing: 4px;
+    padding: 3px 4px;
+}
+
+.nlp-kf-nav-btn {
+    border-radius: 6px;
+    padding: 4px 6px;
+    min-width: 24px;
+    min-height: 22px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    transition-duration: 120ms;
+}
+
+.nlp-kf-nav-btn:hover {
+    background-color: rgba(128, 128, 128, 0.2);
+}
+
+.nlp-kf-nav-btn:active {
+    background-color: rgba(128, 128, 128, 0.32);
+}
+
+.nlp-kf-label {
+    font-size: 0.86em;
+    font-weight: bold;
+    font-feature-settings: "tnum";
+}
+
+.nlp-slider-group {
+    spacing: 2px;
+}
+
+.nlp-slider-meta {
+    spacing: 4px;
+}
+
+.nlp-slider-title {
+    font-size: 0.85em;
+    opacity: 0.82;
+}
+
+.nlp-slider-value {
+    font-size: 0.85em;
+    font-weight: bold;
+    font-feature-settings: "tnum";
+    min-width: 3.8em;
+    text-align: right;
+}
+
+.nlp-mini-reset {
+    border-radius: 99px;
+    padding: 2px;
+    min-width: 18px;
+    min-height: 18px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    transition-duration: 100ms;
+}
+
+.nlp-mini-reset:hover {
+    background-color: rgba(128, 128, 128, 0.22);
+}
+
+.nlp-slider-group .slider {
+    height: 18px;
+    min-width: 12em;
+}
+
+.nlp-temp-slider .slider {
+    -slider-background-color: rgba(243, 146, 55, 0.65);
+    -slider-active-background-color: rgba(243, 146, 55, 0.85);
+}
+
+/* Quick Night Presets */
+.nlp-presets-row {
+    spacing: 4px;
+    padding-top: 2px;
+}
+
+.nlp-preset-button {
+    padding: 4px 6px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    font-size: 0.8em;
+    transition-duration: 120ms;
+}
+
+.nlp-preset-button:hover {
+    background-color: rgba(128, 128, 128, 0.2);
+}
+
+.nlp-preset-active {
+    background-color: rgba(243, 146, 55, 0.26);
+    border: 1px solid rgba(243, 146, 55, 0.55);
+    font-weight: bold;
+}
+
+/* Quick Action Bar */
+.nlp-actions {
+    padding: 4px 12px 2px 12px;
+    spacing: 6px;
+}
+
+.nlp-section-label {
+    font-size: 0.78em;
+    font-weight: bold;
+    opacity: 0.72;
+}
+
+.nlp-action-row {
+    spacing: 6px;
+}
+
+.nlp-action-button {
+    padding: 6px 8px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.1);
+    border: 1px solid rgba(128, 128, 128, 0.16);
+    font-size: 0.85em;
+    spacing: 6px;
+    transition-duration: 120ms;
+}
+
+.nlp-action-button:hover {
+    background-color: rgba(128, 128, 128, 0.22);
+}
+
+.nlp-action-button:active {
+    background-color: rgba(128, 128, 128, 0.32);
+}
+
+.nlp-action-button-active {
+    background-color: rgba(243, 146, 55, 0.28);
+    border: 1px solid rgba(243, 146, 55, 0.55);
+    font-weight: bold;
+}
+
+.nlp-action-button-active:hover {
+    background-color: rgba(243, 146, 55, 0.38);
+}
+
+.nlp-action-button:insensitive {
+    opacity: 0.45;
+}
+
+.nlp-subtle-button {
+    background-color: transparent;
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    font-size: 0.81em;
+    opacity: 0.85;
+}
+
+.nlp-pause-banner {
+    font-size: 0.82em;
+    opacity: 0.8;
+    text-align: center;
+    padding: 1px 4px;
+}
+
+/* Viewing Modes row */
+.nlp-modes-row {
+    spacing: 5px;
+    padding-top: 2px;
+}
+
+/* Adaptive Multi-Monitor Chips */
+.nlp-monitors-row {
+    padding: 0 12px 6px 12px;
+    spacing: 5px;
+}
+
+.nlp-monitor-chip {
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-size: 0.78em;
+    background-color: rgba(243, 146, 55, 0.22);
+    border: 1px solid rgba(243, 146, 55, 0.45);
+    transition-duration: 120ms;
+}
+
+.nlp-monitor-chip:hover {
+    background-color: rgba(243, 146, 55, 0.34);
+}
+
+.nlp-monitor-chip-off {
+    background-color: rgba(128, 128, 128, 0.1);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    opacity: 0.6;
+}
+
+/* Adaptive 20-20-20 Eye-Break Bar */
+.nlp-eyebreak-bar {
+    margin: 2px 12px 4px 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    spacing: 6px;
+}
+
+.nlp-eyebreak-active {
+    background-color: rgba(243, 146, 55, 0.22);
+    border: 1px solid rgba(243, 146, 55, 0.48);
+}
+
+.nlp-eyebreak-label {
+    font-size: 0.8em;
+    font-feature-settings: "tnum";
+}
+
+.nlp-eyebreak-btn {
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 0.76em;
+    background-color: rgba(128, 128, 128, 0.14);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    transition-duration: 100ms;
+}
+
+.nlp-eyebreak-btn:hover {
+    background-color: rgba(128, 128, 128, 0.26);
+}
