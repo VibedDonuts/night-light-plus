@@ -558,5 +558,9 @@
         "type": "button",
         "description": "Reset all settings to defaults",
         "callback": "onResetAll"
+    },
+    "didSuppressSystemNightLight": {
+        "type": "generic",
+        "default": false
     }
 }

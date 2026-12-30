@@ -4,7 +4,7 @@ set -euo pipefail
 UUID="night-light-plus@atomicdonuts"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
 APPLETS_DIR="${HOME}/.local/share/cinnamon/applets"
-LOCALE_DIR="${HOME}/.local/share/locale"
+LOCALE_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/locale"
 TARGET_DIR="${APPLETS_DIR}/${UUID}"
 
 MODE="symlink"
@@ -59,7 +59,7 @@ remove_locales() {
         return 0
     fi
     for mo_file in "${LOCALE_DIR}"/*/LC_MESSAGES/"${UUID}.mo"; do
-        [[ -f "${mo_file}" ]] || continue
+        [[ -f "${mo_file}" || -L "${mo_file}" ]] || continue
         rm -- "${mo_file}"
         echo "Removed translation: ${mo_file}"
     done

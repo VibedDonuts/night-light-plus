@@ -30,6 +30,7 @@ var GammaController = class GammaController {
     constructor(options) {
         this._opts = options || {};
         this._destroyed = false;
+        this._cancellable = new Gio.Cancellable();
         this._proxy = null;
         this._proxySignalId = 0;
 
@@ -102,9 +103,33 @@ var GammaController = class GammaController {
             return;
         }
         if (enabled)
-            this._suppressedSystemNightLight = false;
+            this._setSuppressed(false);
         if (typeof this._opts.onSystemNightLightConflict === 'function')
             this._opts.onSystemNightLightConflict(enabled);
+    }
+
+    _setSuppressed(val) {
+        let next = Boolean(val);
+        if (this._suppressedSystemNightLight === next)
+            return;
+        this._suppressedSystemNightLight = next;
+        if (typeof this._opts.onSuppressionChanged === 'function') {
+            try {
+                this._opts.onSuppressionChanged(next);
+            } catch (e) {
+                // ignore
+            }
+        }
+    }
+
+    adoptPersistedSuppression() {
+        if (!this._colorSettings)
+            return false;
+        if (!this.isSystemNightLightEnabled()) {
+            this._suppressedSystemNightLight = true;
+            return true;
+        }
+        return false;
     }
 
     isSystemNightLightEnabled() {
@@ -143,14 +168,14 @@ var GammaController = class GammaController {
                 if (this._colorSettings.get_boolean(COLOR_KEY_ENABLED)) {
                     this._internalColorChange = true;
                     this._colorSettings.set_boolean(COLOR_KEY_ENABLED, false);
-                    this._suppressedSystemNightLight = true;
+                    this._setSuppressed(true);
                     this._internalColorChange = false;
                     return true;
                 }
             } else if (this._suppressedSystemNightLight) {
                 this._internalColorChange = true;
                 this._colorSettings.set_boolean(COLOR_KEY_ENABLED, true);
-                this._suppressedSystemNightLight = false;
+                this._setSuppressed(false);
                 this._internalColorChange = false;
                 return true;
             }
@@ -207,13 +232,13 @@ var GammaController = class GammaController {
                 DISPLAY_BUS_NAME,
                 DISPLAY_OBJ_PATH,
                 DISPLAY_IFACE,
-                null,
+                this._cancellable,
                 (source, res) => {
                     let proxy = null;
                     try {
                         proxy = Gio.DBusProxy.new_for_bus_finish(res);
                     } catch (e) {
-                        if (!this._destroyed)
+                        if (!this._destroyed && !(e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)))
                             this._logError('Failed to connect to Muffin DisplayConfig D-Bus', e);
                         this._available = false;
                         return;
@@ -281,14 +306,14 @@ var GammaController = class GammaController {
                 null,
                 Gio.DBusCallFlags.NONE,
                 DBUS_TIMEOUT_MS,
-                null,
+                this._cancellable,
                 (proxy, res) => {
                     let unpacked = null;
                     try {
                         unpacked = proxy.call_finish(res).deep_unpack();
                     } catch (e) {
                         this._refreshInFlight = false;
-                        if (!this._destroyed) {
+                        if (!this._destroyed && !(e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))) {
                             this._logError('Failed to query display resources', e);
                             this._available = false;
                             this._activeCrtcs = [];
@@ -397,7 +422,7 @@ var GammaController = class GammaController {
                             new GLib.Variant('(uu)', [serial, cand.id]),
                             Gio.DBusCallFlags.NONE,
                             DBUS_TIMEOUT_MS,
-                            null,
+                            this._cancellable,
                             (p, gRes) => {
                                 let lutSize = 256;
                                 try {
@@ -565,11 +590,17 @@ var GammaController = class GammaController {
                     params,
                     Gio.DBusCallFlags.NONE,
                     DBUS_TIMEOUT_MS,
-                    null,
+                    this._cancellable,
                     (proxy, res) => {
                         try {
                             proxy.call_finish(res);
                         } catch (e) {
+                            if (e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+                                remaining -= 1;
+                                if (remaining === 0)
+                                    onBatchDone();
+                                return;
+                            }
                             hadError = true;
                             if (!this._destroyed)
                                 this._logError(`SetCrtcGamma failed on CRTC ${crtc.id}`, e);
@@ -725,10 +756,19 @@ var GammaController = class GammaController {
                 this._internalColorChange = true;
                 this._colorSettings.set_boolean(COLOR_KEY_ENABLED, true);
                 this._internalColorChange = false;
-                this._suppressedSystemNightLight = false;
+                this._setSuppressed(false);
             } catch (e) {
                 this._internalColorChange = false;
             }
+        }
+
+        if (this._cancellable) {
+            try {
+                this._cancellable.cancel();
+            } catch (e) {
+                // ignore
+            }
+            this._cancellable = null;
         }
 
         this._proxy = null;

@@ -26,6 +26,7 @@ var SystemMonitor = class SystemMonitor {
     constructor(callbacks) {
         this._cb = callbacks || {};
         this._destroyed = false;
+        this._cancellable = new Gio.Cancellable();
 
         this._loginProxy = null;
         this._loginSigId = 0;
@@ -67,7 +68,7 @@ var SystemMonitor = class SystemMonitor {
                 LOGIN_BUS,
                 LOGIN_PATH,
                 LOGIN_IFACE,
-                null,
+                this._cancellable,
                 (source, res) => {
                     let proxy = null;
                     try {
@@ -131,7 +132,7 @@ var SystemMonitor = class SystemMonitor {
                 SS_BUS,
                 SS_PATH,
                 SS_IFACE,
-                null,
+                this._cancellable,
                 (source, res) => {
                     let proxy = null;
                     try {
@@ -156,6 +157,25 @@ var SystemMonitor = class SystemMonitor {
                             }
                         }
                     });
+                    proxy.call(
+                        'GetActive',
+                        null,
+                        Gio.DBusCallFlags.NONE,
+                        -1,
+                        this._cancellable,
+                        (p, gRes) => {
+                            if (this._destroyed)
+                                return;
+                            try {
+                                let [active] = p.call_finish(gRes).deep_unpack();
+                                this._isLocked = Boolean(active);
+                                if (typeof this._cb.onLockChanged === 'function')
+                                    this._cb.onLockChanged(this._isLocked);
+                            } catch (e) {
+                                // ignore
+                            }
+                        }
+                    );
                 }
             );
         } catch (e) {
@@ -173,7 +193,7 @@ var SystemMonitor = class SystemMonitor {
                 UPOWER_BUS,
                 UPOWER_PATH,
                 UPOWER_IFACE,
-                null,
+                this._cancellable,
                 (source, res) => {
                     let proxy = null;
                     try {
@@ -345,6 +365,11 @@ var SystemMonitor = class SystemMonitor {
         if (this._upowerProxy && this._upowerSigId) {
             try { this._upowerProxy.disconnect(this._upowerSigId); } catch (e) { /* ignore */ }
             this._upowerSigId = 0;
+        }
+
+        if (this._cancellable) {
+            try { this._cancellable.cancel(); } catch (e) { /* ignore */ }
+            this._cancellable = null;
         }
 
         this._loginProxy = null;

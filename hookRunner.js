@@ -22,6 +22,7 @@ var HookRunner = class HookRunner {
         this._debounceId = 0;
         this._pending = null;
         this._destroyed = false;
+        this._cancellable = new Gio.Cancellable();
     }
 
     notifyPhaseChange(scriptPath, oldPhase, newPhase, tempK, brightPct) {
@@ -53,12 +54,46 @@ var HookRunner = class HookRunner {
     }
 
     _run(job) {
-        if (!GLib.file_test(job.path, GLib.FileTest.IS_REGULAR)) {
-            if (typeof global !== 'undefined' && global.logWarning)
-                global.logWarning(`[night-light-plus] Hook script not found: ${job.path}`);
+        if (this._destroyed)
             return;
+        try {
+            let file = Gio.File.new_for_path(job.path);
+            file.query_info_async(
+                'standard::type,access::can-execute',
+                Gio.FileQueryInfoFlags.NONE,
+                GLib.PRIORITY_DEFAULT,
+                this._cancellable,
+                (f, res) => {
+                    if (this._destroyed)
+                        return;
+                    let info = null;
+                    try {
+                        info = f.query_info_finish(res);
+                    } catch (e) {
+                        if (e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                            return;
+                        if (typeof global !== 'undefined' && global.logWarning)
+                            global.logWarning(`[night-light-plus] Hook script not found: ${job.path}`);
+                        return;
+                    }
+                    if (!info || info.get_file_type() !== Gio.FileType.REGULAR) {
+                        if (typeof global !== 'undefined' && global.logWarning)
+                            global.logWarning(`[night-light-plus] Hook script not found: ${job.path}`);
+                        return;
+                    }
+                    let isExec = info.get_attribute_boolean('access::can-execute');
+                    this._spawn(job, isExec);
+                }
+            );
+        } catch (e) {
+            if (typeof global !== 'undefined' && global.logWarning)
+                global.logWarning(`[night-light-plus] Failed to inspect hook script: ${e.message || e}`);
         }
+    }
 
+    _spawn(job, isExec) {
+        if (this._destroyed)
+            return;
         try {
             let launcher = new Gio.SubprocessLauncher({
                 flags: Gio.SubprocessFlags.STDERR_SILENCE | Gio.SubprocessFlags.STDOUT_SILENCE
@@ -68,15 +103,19 @@ var HookRunner = class HookRunner {
             launcher.setenv('NLP_TEMPERATURE', String(job.tempK), true);
             launcher.setenv('NLP_BRIGHTNESS', String(job.brightPct), true);
 
-            let argv = GLib.file_test(job.path, GLib.FileTest.IS_EXECUTABLE)
+            let argv = isExec
                 ? [job.path, 'period-changed', job.oldPhase, job.newPhase]
                 : ['/bin/sh', job.path, 'period-changed', job.oldPhase, job.newPhase];
 
             let proc = launcher.spawnv(argv);
-            proc.wait_check_async(null, (p, res) => {
+            proc.wait_check_async(this._cancellable, (p, res) => {
+                if (this._destroyed)
+                    return;
                 try {
                     p.wait_check_finish(res);
                 } catch (e) {
+                    if (e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                        return;
                     if (typeof global !== 'undefined' && global.logWarning)
                         global.logWarning(`[night-light-plus] Hook script exited with error: ${e.message || e}`);
                 }
@@ -96,5 +135,13 @@ var HookRunner = class HookRunner {
             this._debounceId = 0;
         }
         this._pending = null;
+        if (this._cancellable) {
+            try {
+                this._cancellable.cancel();
+            } catch (e) {
+                // ignore
+            }
+            this._cancellable = null;
+        }
     }
 };

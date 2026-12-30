@@ -4,6 +4,7 @@
 
 const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
+try { imports.gi.versions.Soup = '3.0'; } catch (e) { /* already loaded */ }
 const Soup = imports.gi.Soup;
 
 var ENDPOINTS = [
@@ -108,6 +109,14 @@ var LocationService = class LocationService {
                 throw new Error('Could not build request message');
         } catch (e) {
             this._tryEndpoint(index + 1, callback);
+            return;
+        }
+
+        if (typeof session.send_and_read_async !== 'function') {
+            this._inFlight = false;
+            this._cancellable = null;
+            if (typeof callback === 'function')
+                callback(new Error('libsoup 3 required'), null);
             return;
         }
 

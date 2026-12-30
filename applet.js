@@ -28,7 +28,7 @@ const PREVIEW_SPEEDS = [0.5, 1, 2];
 const GEO_REFRESH_MS = 24 * 60 * 60 * 1000;
 const SCROLL_DEBOUNCE_MS = 80;
 
-Gettext.bindtextdomain(UUID, GLib.get_home_dir() + '/.local/share/locale');
+Gettext.bindtextdomain(UUID, GLib.build_filenamev([GLib.get_user_data_dir(), 'locale']));
 
 function _(str) {
     return Gettext.dgettext(UUID, str);
@@ -167,7 +167,11 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
                 if (!this._destroyed && this.menu && this.menu.isOpen)
                     this._refreshUI();
             },
-            onSystemNightLightConflict: (enabled) => this._onSystemNightLightConflict(enabled)
+            onSystemNightLightConflict: (enabled) => this._onSystemNightLightConflict(enabled),
+            onSuppressionChanged: (flag) => {
+                if (this.settings)
+                    this.didSuppressSystemNightLight = Boolean(flag);
+            }
         });
         this._gamma.setMonitorOverrides(this.monitorOverrides);
         this._systemCoords = this._gamma.getSystemCoordinates();
@@ -208,6 +212,15 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
             intervalMin: this.eyeBreakIntervalMin,
             durationSec: this.eyeBreakDurationSec
         });
+
+        if (this.didSuppressSystemNightLight) {
+            let adopted = this._gamma.adoptPersistedSuppression();
+            if (!adopted) {
+                this.didSuppressSystemNightLight = false;
+            } else if (!(this.enabled && this.disableSystemNightLight)) {
+                this._gamma.suppressSystemNightLight(false);
+            }
+        }
 
         if (this.enabled && this.disableSystemNightLight) {
             let disabledNow = this._gamma.suppressSystemNightLight(true);
@@ -302,6 +315,7 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         bind('keyPauseUntilNext', 'keyPauseUntilNext', () => this._setKeybindings());
         bind('keyMovieMode', 'keyMovieMode', () => this._setKeybindings());
         bind('keyDarkroomMode', 'keyDarkroomMode', () => this._setKeybindings());
+        bind('didSuppressSystemNightLight', 'didSuppressSystemNightLight', null);
     }
 
     _buildMenu() {
@@ -717,6 +731,8 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         if (systemEnabled) {
             this._clearReapplyTimers();
             this._pausedBySystemNightLight = true;
+            if (this._backlight)
+                this._backlight.restoreBaseline(false);
             this._gamma.resetImmediate();
         } else {
             this._pausedBySystemNightLight = false;
@@ -1618,13 +1634,18 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
 
         if (!this._pausedBySystemNightLight) {
             let gammaBright = target.bright;
-            if (this.hardwareBacklightSync && this._backlight && !this._backlight.isYielded() && !target.isNeutral) {
+            let hwActive = this.hardwareBacklightSync && this._backlight && !this._backlight.isYielded() && !target.isNeutral;
+            if (hwActive) {
                 let split = SolarEngine.computeSubZeroSplit(target.bright, this.subZeroThreshold);
                 gammaBright = split.gammaPercent;
                 let hasExt = this._gamma.getConnectedMonitors().some(m => !m.isInternal);
-                this._backlight.setHardwareBrightness(split.hwPercent, hasExt, this.enableDdcutil);
+                this._backlight.setHardwareBrightness(split.hwPercent, hasExt, this.enableDdcutil, this._getOverridesMap());
+            } else if (this._backlight && !this._backlight.isYielded()) {
+                this._backlight.restoreBaseline(false);
             }
             this._gamma.transitionTo(target.temp, gammaBright, fadeMs, target.darkroomMix);
+        } else if (this._backlight && !this._backlight.isYielded()) {
+            this._backlight.restoreBaseline(false);
         }
 
         // Fire async phase-change hook strictly on real effective phase transitions
