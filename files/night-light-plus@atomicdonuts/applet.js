@@ -26,6 +26,7 @@ const Widgets = Me.imports.lightbulbWidgets;
 const UUID = 'night-light-plus@atomicdonuts';
 const PREVIEW_SPEEDS = [0.5, 1, 2];
 const GEO_REFRESH_MS = 24 * 60 * 60 * 1000;
+const GEO_RETRY_BACKOFF_MS = [5 * 60000, 15 * 60000, 30 * 60000, 60 * 60000, 180 * 60000, 360 * 60000];
 const SCROLL_DEBOUNCE_MS = 80;
 
 Gettext.bindtextdomain(UUID, GLib.build_filenamev([GLib.get_user_data_dir(), 'locale']));
@@ -97,6 +98,8 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         this._draftKeyframes = null;
         this._tickId = 0;
         this._lastGeoFetchMs = 0;
+        this._nextGeoAttemptMs = 0;
+        this._geoFailCount = 0;
 
         // Backend services (100% async!)
         this._location = new LocationService.LocationService();
@@ -242,7 +245,7 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
                 return GLib.SOURCE_REMOVE;
             }
             if (this.scheduleMode === 'solar' && this.locationMode === 'auto' &&
-                (Date.now() - this._lastGeoFetchMs) > GEO_REFRESH_MS) {
+                Date.now() >= this._nextGeoAttemptMs) {
                 this._detectLocation(false);
             }
             this._evaluateAndApply(false);
@@ -526,7 +529,7 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         for (let i = 0; i < list.length; i++) {
             let r = list[i];
             if (r && typeof r.connector === 'string') {
-                let k = r.connector.trim().toLowerCase();
+                let k = SolarEngine.normalizeConnectorName(r.connector);
                 if (k)
                     map[k] = r;
             }
@@ -552,10 +555,10 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
 
     _toggleMonitorEnabled(connector) {
         let list = Array.isArray(this.monitorOverrides) ? this.monitorOverrides.map(r => Object.assign({}, r)) : [];
-        let key = connector.toLowerCase();
+        let key = SolarEngine.normalizeConnectorName(connector);
         let found = false;
         for (let i = 0; i < list.length; i++) {
-            if ((list[i].connector || '').trim().toLowerCase() === key) {
+            if (SolarEngine.normalizeConnectorName(list[i].connector || '') === key) {
                 list[i].enabled = list[i].enabled === false;
                 found = true;
                 break;
@@ -576,12 +579,12 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         let existingKeys = {};
         for (let i = 0; i < list.length; i++) {
             if (list[i] && list[i].connector)
-                existingKeys[list[i].connector.trim().toLowerCase()] = true;
+                existingKeys[SolarEngine.normalizeConnectorName(list[i].connector)] = true;
         }
         let added = 0;
         for (let i = 0; i < connected.length; i++) {
             let conn = connected[i].connector;
-            let k = conn.toLowerCase();
+            let k = SolarEngine.normalizeConnectorName(conn);
             if (!existingKeys[k]) {
                 list.push({ connector: conn, enabled: true, tempOffset: 0, brightOffset: 0 });
                 existingKeys[k] = true;
@@ -775,8 +778,11 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
     _onLocationModeChanged() {
         if (this._destroyed)
             return;
-        if (this.scheduleMode === 'solar' && this.locationMode === 'auto')
+        if (this.scheduleMode === 'solar' && this.locationMode === 'auto') {
+            this._geoFailCount = 0;
+            this._nextGeoAttemptMs = 0;
             this._detectLocation(false);
+        }
         this._evaluateAndApply(false);
     }
 
@@ -787,19 +793,26 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
     _detectLocation(notifyUser) {
         if (this._destroyed || !this._location)
             return;
+        // Guard against overlapping scheduler ticks while request is in flight
+        this._nextGeoAttemptMs = Date.now() + GEO_RETRY_BACKOFF_MS[0];
         this._location.detect((err, loc) => {
             if (this._destroyed)
                 return;
             if (err || !loc) {
+                let idx = Math.min(this._geoFailCount, GEO_RETRY_BACKOFF_MS.length - 1);
+                this._nextGeoAttemptMs = Date.now() + GEO_RETRY_BACKOFF_MS[idx];
+                this._geoFailCount += 1;
                 let msg = err ? (err.message || String(err)) : 'Unknown error';
                 global.logError(`[night-light-plus] Geolocation failed: ${msg}`);
                 if (notifyUser)
                     Main.notify(_('Night Light Plus'), _('Could not detect location: %s').format(msg));
                 return;
             }
+            this._geoFailCount = 0;
             this.latitude = loc.lat;
             this.longitude = loc.lon;
             this._lastGeoFetchMs = Date.now();
+            this._nextGeoAttemptMs = this._lastGeoFetchMs + GEO_REFRESH_MS;
             if (notifyUser && this.locationMode === 'timezone')
                 this.locationMode = 'manual';
             this._evaluateAndApply(false);
@@ -827,17 +840,37 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         this._refreshUI();
     }
 
+    _cloneKeyframesWithIndexMap(rawList, targetRawIndex) {
+        if (!Array.isArray(rawList))
+            return { list: [], mappedIndex: -1 };
+        let list = [];
+        let mappedIndex = -1;
+        for (let i = 0; i < rawList.length; i++) {
+            let item = rawList[i];
+            if (!item || typeof item !== 'object')
+                continue;
+            if (i === targetRawIndex)
+                mappedIndex = list.length;
+            list.push({
+                time: typeof item.time === 'string' ? item.time : '12:00',
+                temp: Math.round(SolarEngine.clamp(Number(item.temp), SolarEngine.MIN_TEMP, SolarEngine.MAX_TEMP)),
+                bright: Math.round(SolarEngine.clamp(Number(item.bright), SolarEngine.MIN_BRIGHTNESS, SolarEngine.MAX_BRIGHTNESS))
+            });
+        }
+        return { list, mappedIndex };
+    }
+
     _onKeyframeChanged(rawIndex, temp, bright) {
         if (this._destroyed || typeof rawIndex !== 'number' || rawIndex < 0)
             return;
         let base = this._draftKeyframes || this.curveKeyframes;
-        if (!Array.isArray(base) || rawIndex >= base.length)
+        let { list: nextList, mappedIndex } = this._cloneKeyframesWithIndexMap(base, rawIndex);
+        if (mappedIndex < 0 || !nextList[mappedIndex])
             return;
-        let nextList = SolarEngine.cloneKeyframes(base);
-        nextList[rawIndex].temp = Math.round(SolarEngine.clamp(temp, SolarEngine.MIN_TEMP, SolarEngine.MAX_TEMP));
-        nextList[rawIndex].bright = Math.round(SolarEngine.clamp(bright, SolarEngine.MIN_BRIGHTNESS, SolarEngine.MAX_BRIGHTNESS));
+        nextList[mappedIndex].temp = Math.round(SolarEngine.clamp(temp, SolarEngine.MIN_TEMP, SolarEngine.MAX_TEMP));
+        nextList[mappedIndex].bright = Math.round(SolarEngine.clamp(bright, SolarEngine.MIN_BRIGHTNESS, SolarEngine.MAX_BRIGHTNESS));
         this._draftKeyframes = nextList;
-        this._selectedKeyframeIdx = rawIndex;
+        this._selectedKeyframeIdx = mappedIndex;
 
         if (this._lastAppliedEnabled && !this._pausedBySystemNightLight &&
             this._preview24hId === 0 && this._scrubHour === null && this._returnHour === null &&
@@ -845,9 +878,9 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
             !this._excludedAppName && this._specialMode === 'none') {
             this._cancelSliderRevert();
             this._sliderPreviewProfile = 'keyframe';
-            this._sliderPreviewTemp = nextList[rawIndex].temp;
-            this._sliderPreviewBright = nextList[rawIndex].bright;
-            this._gamma.applyImmediate(nextList[rawIndex].temp, nextList[rawIndex].bright, false, 0.0);
+            this._sliderPreviewTemp = nextList[mappedIndex].temp;
+            this._sliderPreviewBright = nextList[mappedIndex].bright;
+            this._gamma.applyImmediate(nextList[mappedIndex].temp, nextList[mappedIndex].bright, false, 0.0);
         }
         this._refreshUI();
     }
@@ -856,14 +889,15 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         if (this._destroyed || typeof rawIndex !== 'number' || rawIndex < 0)
             return;
         let base = this._draftKeyframes || this.curveKeyframes;
-        if (!Array.isArray(base) || rawIndex >= base.length) {
+        let { list: nextList, mappedIndex } = this._cloneKeyframesWithIndexMap(base, rawIndex);
+        if (mappedIndex < 0 || !nextList[mappedIndex]) {
             this._draftKeyframes = null;
             return;
         }
-        let nextList = SolarEngine.cloneKeyframes(base);
-        nextList[rawIndex].temp = Math.round(SolarEngine.clamp(temp, SolarEngine.MIN_TEMP, SolarEngine.MAX_TEMP));
-        nextList[rawIndex].bright = Math.round(SolarEngine.clamp(bright, SolarEngine.MIN_BRIGHTNESS, SolarEngine.MAX_BRIGHTNESS));
+        nextList[mappedIndex].temp = Math.round(SolarEngine.clamp(temp, SolarEngine.MIN_TEMP, SolarEngine.MAX_TEMP));
+        nextList[mappedIndex].bright = Math.round(SolarEngine.clamp(bright, SolarEngine.MIN_BRIGHTNESS, SolarEngine.MAX_BRIGHTNESS));
         this._draftKeyframes = null;
+        this._selectedKeyframeIdx = mappedIndex;
         this.curveKeyframes = nextList;
         this._refreshUI();
     }
@@ -1047,6 +1081,8 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
 
     _stopScrub(reapply) {
         this._cancelScrubRevert();
+        if (this._chart && typeof this._chart.cancelScrub === 'function')
+            this._chart.cancelScrub();
         if (this._scrubHour === null)
             return;
         this._scrubHour = null;
@@ -1239,10 +1275,9 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
 
         let now = new Date();
         let cfg = this._buildConfig();
-        let midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
         let target = new Date(now.getTime() + 12 * 3600000);
         for (let dayOffset = 0; dayOffset <= 2; dayOffset++) {
-            let dayDate = new Date(midnight.getTime() + dayOffset * 86400000);
+            let dayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 0, 0, 0, 0);
             let solar = SolarEngine.resolveScheduleTimes(cfg, dayDate);
             if (solar.polarDay || solar.polarNight)
                 continue;
@@ -1252,7 +1287,7 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
                 cfg.transitionDuration,
                 cfg.transitionOffset
             );
-            let candidate = new Date(dayDate.getTime() + w.sunriseStart * 3600000);
+            let candidate = SolarEngine.localDateAtHour(now, dayOffset, w.sunriseStart);
             if (candidate.getTime() > now.getTime() + 60000) {
                 target = candidate;
                 break;
@@ -1745,7 +1780,6 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
         let target = existingTarget || this._resolveEffectiveTarget(state, cfg);
         let status = this._getStatusInfo(state, now, cfg);
 
-        let isPaused = this._isManuallyPaused();
         let shownTemp = Math.round(target.temp);
         let shownBright = Math.round(target.bright);
         if (this._sliderPreviewProfile !== null) {
@@ -1759,13 +1793,20 @@ class NightLightPlusApplet extends Applet.TextIconApplet {
             shownBright = SolarEngine.NEUTRAL_BRIGHTNESS;
         }
 
-        let valueSummary = (this._specialMode === 'darkroom' && this._preview24hId === 0 &&
-            this._scrubHour === null && this._returnHour === null && !isPaused)
+        let isDarkroomActive = !this._pausedBySystemNightLight &&
+            this._preview24hId === 0 &&
+            this._scrubHour === null &&
+            this._returnHour === null &&
+            this._sliderPreviewProfile === null &&
+            target.darkroomMix > 0.5 &&
+            !target.isNeutral;
+
+        let valueSummary = isDarkroomActive
             ? `${_('Red')} · ${shownBright}%`
             : `${shownTemp}K · ${shownBright}%`;
 
         this.set_applet_icon_symbolic_name(status.icon);
-        this.set_applet_label(this.showTempLabel ? (this._specialMode === 'darkroom' ? _('RED') : `${shownTemp}K`) : '');
+        this.set_applet_label(this.showTempLabel ? (isDarkroomActive ? _('RED') : `${shownTemp}K`) : '');
         this.set_applet_tooltip(`${_('Night Light Plus')} — ${status.text} (${valueSummary})`);
 
         if (this._subtitleLabel)

@@ -42,9 +42,22 @@ fi
 - `msgfmt` from `gettext` (optional, compiles `po/*.po` translations)
 - `ddcutil` (optional, only if you enable external monitor hardware backlight sync)
 
+## Repository Structure
+
+This repository follows the standard Cinnamon Spices layout:
+
+```text
+night-light-plus/
+├── files/night-light-plus@atomicdonuts/   # Runtime applet files
+├── po/                                    # Translations (gettext .pot / .po)
+├── tests/                                 # Headless unit tests (cjs/gjs)
+├── .github/                               # Issue/PR templates & CI workflow
+└── install.sh                             # Safe installer, reloader & uninstaller
+```
+
 ## Installation & Removal
 
-`install.sh` only manages `~/.local/share/cinnamon/applets/night-light-plus@atomicdonuts` and its compiled translations in `~/.local/share/locale/*/LC_MESSAGES/night-light-plus@atomicdonuts.mo`. It never modifies `org.cinnamon enabled-applets` or any other applet.
+`install.sh` installs from `files/night-light-plus@atomicdonuts/` and only manages `${XDG_DATA_HOME:-~/.local/share}/cinnamon/applets/night-light-plus@atomicdonuts` and its compiled translations in `${XDG_DATA_HOME:-~/.local/share}/locale/*/LC_MESSAGES/night-light-plus@atomicdonuts.mo`. It never modifies `org.cinnamon enabled-applets` or any other applet.
 
 ```bash
 git clone https://github.com/VibedDonuts/night-light-plus.git

@@ -6,6 +6,13 @@
 
 const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
+let SolarEngine = null;
+try {
+    const Me = imports.ui.extension.getCurrentExtension();
+    SolarEngine = Me && Me.imports ? Me.imports.solarEngine : null;
+} catch (e) {
+    SolarEngine = null;
+}
 
 const POWER_BUS_NAME = 'org.cinnamon.SettingsDaemon.Power';
 const POWER_OBJ_PATH = '/org/cinnamon/SettingsDaemon/Power';
@@ -15,6 +22,8 @@ const SELF_SET_GRACE_MS = 1200;
 const DDC_DEBOUNCE_MS = 600;
 
 function _normalizeDrmConnector(raw) {
+    if (SolarEngine && typeof SolarEngine.normalizeConnectorName === 'function')
+        return SolarEngine.normalizeConnectorName(raw);
     if (typeof raw !== 'string')
         return '';
     let c = raw.trim().toLowerCase();

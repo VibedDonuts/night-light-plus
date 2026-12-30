@@ -193,7 +193,7 @@ var GammaController = class GammaController {
                 let row = list[i];
                 if (!row || typeof row.connector !== 'string')
                     continue;
-                let key = row.connector.trim().toLowerCase();
+                let key = SolarEngine.normalizeConnectorName(row.connector);
                 if (!key)
                     continue;
                 map[key] = {
@@ -557,7 +557,7 @@ var GammaController = class GammaController {
         for (let i = 0; i < crtcs.length; i++) {
             let crtc = crtcs[i];
             let size = crtc.lutSize || 256;
-            let key = (crtc.connector || '').toLowerCase();
+            let key = SolarEngine.normalizeConnectorName(crtc.connector || '');
             let override = this._monitorOverrides[key];
 
             let cTemp = next.temp;

@@ -57,6 +57,8 @@ var SolarCurveChart = class SolarCurveChart {
         this._plotPadL = 8;
         this._plotW = 280;
         this._stageCaptureId = 0;
+        this._curveCacheKey = null;
+        this._curveCache = null;
         this._destroyed = false;
 
         this.actor = new St.BoxLayout({
@@ -265,6 +267,11 @@ var SolarCurveChart = class SolarCurveChart {
         }
     }
 
+    cancelScrub() {
+        this._isScrubbing = false;
+        this._disconnectStageCapture();
+    }
+
     _endScrub() {
         if (!this._isScrubbing)
             return;
@@ -317,6 +324,69 @@ var SolarCurveChart = class SolarCurveChart {
         }
         let s = (typeof speed === 'number') ? speed : 1;
         this._speedLabel.set_text(`${s}x`);
+    }
+
+    _buildCurveCacheKey(cfg, nowDate) {
+        let dayKey = `${nowDate.getFullYear()}-${nowDate.getMonth()}-${nowDate.getDate()}`;
+        let kfs = Array.isArray(cfg.curveKeyframes)
+            ? cfg.curveKeyframes.map(k => (k ? `${k.time}:${k.temp}:${k.bright}` : 'null')).join(',')
+            : '';
+        return [
+            dayKey,
+            cfg.curveMode || 'trapezoid',
+            cfg.scheduleMode || 'solar',
+            cfg.locationMode || 'timezone',
+            cfg.latitude,
+            cfg.longitude,
+            cfg.manualSunrise,
+            cfg.manualSunset,
+            cfg.transitionDuration,
+            cfg.transitionOffset,
+            cfg.solarCurveSpread,
+            cfg.solarSeasonalAdapt ? 1 : 0,
+            cfg.dayTemperature,
+            cfg.dayBrightness,
+            cfg.nightTemperature,
+            cfg.nightBrightness,
+            kfs
+        ].join('|');
+    }
+
+    _getCurveCache(nowDate) {
+        let key = this._buildCurveCacheKey(this._config, nowDate);
+        if (this._curveCache && this._curveCacheKey === key)
+            return this._curveCache;
+
+        let samples = 144;
+        let nightFactors = new Array(samples + 1);
+        let sampleState = null;
+        for (let i = 0; i <= samples; i++) {
+            let h = (i / samples) * 24.0;
+            let state = SolarEngine.evaluateCycleAtHour(h, this._config, nowDate);
+            nightFactors[i] = state.nightFactor;
+            if (i === 0)
+                sampleState = state;
+        }
+
+        let curveMode = this._config.curveMode || 'trapezoid';
+        let isCustom = (curveMode === 'custom-polygon' || curveMode === 'custom-spline');
+        let kfNodes = [];
+        if (isCustom && sampleState && Array.isArray(sampleState.keyframes)) {
+            let kfs = sampleState.keyframes;
+            for (let i = 0; i < kfs.length; i++) {
+                let kf = kfs[i];
+                let kfState = SolarEngine.evaluateCycleAtHour(kf.hour, this._config, nowDate);
+                kfNodes.push({
+                    rawIndex: kf.rawIndex,
+                    hour: kf.hour,
+                    nightFactor: kfState.nightFactor
+                });
+            }
+        }
+
+        this._curveCacheKey = key;
+        this._curveCache = { samples, nightFactors, kfNodes, isCustom };
+        return this._curveCache;
     }
 
     _onRepaint(area) {
@@ -378,16 +448,16 @@ var SolarCurveChart = class SolarCurveChart {
                 cr.showText(label);
             }
 
-            // Sample 24h cycle curve (144 intervals = every 10 minutes)
-            let samples = 144;
+            // Sample 24h cycle curve (cached per config & calendar day)
             let nowDate = new Date();
-            let points = [];
+            let cache = this._getCurveCache(nowDate);
+            let samples = cache.samples;
+            let points = new Array(samples + 1);
             for (let i = 0; i <= samples; i++) {
-                let h = (i / samples) * 24.0;
-                let state = SolarEngine.evaluateCycleAtHour(h, this._config, nowDate);
                 let px = padL + (i / samples) * plotW;
-                let py = yForNightFactor(state.nightFactor);
-                points.push([px, py, state.nightFactor]);
+                let nf = cache.nightFactors[i];
+                let py = yForNightFactor(nf);
+                points[i] = [px, py, nf];
             }
 
             // Filled area under curve
@@ -425,22 +495,19 @@ var SolarCurveChart = class SolarCurveChart {
 
             // Keyframe nodes for custom polygon / spline modes
             let curState = SolarEngine.evaluateCycleAtHour(this._currentHour, this._config, nowDate);
-            let curveMode = this._config.curveMode || 'trapezoid';
-            let isCustom = (curveMode === 'custom-polygon' || curveMode === 'custom-spline');
             this._plottedKeyframes = [];
-            if (isCustom && Array.isArray(curState.keyframes)) {
-                let kfs = curState.keyframes;
+            if (cache.isCustom && cache.kfNodes.length > 0) {
+                let kfs = cache.kfNodes;
                 for (let i = 0; i < kfs.length; i++) {
                     let kf = kfs[i];
-                    let kfState = SolarEngine.evaluateCycleAtHour(kf.hour, this._config, nowDate);
                     let kx = xForHour(kf.hour);
-                    let ky = yForNightFactor(kfState.nightFactor);
+                    let ky = yForNightFactor(kf.nightFactor);
                     let isSel = (kf.rawIndex >= 0 && kf.rawIndex === this._selectedKeyframeIdx);
                     this._plottedKeyframes.push({ x: kx, y: ky, rawIndex: kf.rawIndex, hour: kf.hour });
 
-                    let kr = 0.45 + 0.50 * kfState.nightFactor;
-                    let kg = 0.74 - 0.17 * kfState.nightFactor;
-                    let kb = 1.0 - 0.78 * kfState.nightFactor;
+                    let kr = 0.45 + 0.50 * kf.nightFactor;
+                    let kg = 0.74 - 0.17 * kf.nightFactor;
+                    let kb = 1.0 - 0.78 * kf.nightFactor;
 
                     if (isSel) {
                         cr.setSourceRGBA(kr, kg, kb, 0.34);
@@ -539,6 +606,8 @@ var SolarCurveChart = class SolarCurveChart {
             this._signals = null;
         }
         this._area = null;
+        this._curveCacheKey = null;
+        this._curveCache = null;
         this.actor = null;
     }
 };
@@ -552,6 +621,8 @@ var ProfileControls = class ProfileControls {
         this._keyframes = [];
         this._selectedKeyframeIdx = -1;
         this._updating = false;
+        this._curveCacheKey = null;
+        this._curveCache = null;
         this._destroyed = false;
         this._presetButtons = [];
 
@@ -1119,6 +1190,8 @@ var QuickActionBar = class QuickActionBar {
     constructor(callbacks) {
         this._callbacks = callbacks || {};
         this._signals = new SignalManager.SignalManager();
+        this._curveCacheKey = null;
+        this._curveCache = null;
         this._destroyed = false;
 
         this.actor = new St.BoxLayout({
@@ -1441,6 +1514,8 @@ var QuickActionBar = class QuickActionBar {
 var MonitorChipsBar = class MonitorChipsBar {
     constructor(callbacks) {
         this._callbacks = callbacks || {};
+        this._curveCacheKey = null;
+        this._curveCache = null;
         this._destroyed = false;
         this._chipButtons = [];
         this._tooltips = [];
@@ -1483,7 +1558,7 @@ var MonitorChipsBar = class MonitorChipsBar {
 
         for (let i = 0; i < monitors.length; i++) {
             let m = monitors[i];
-            let ov = overridesMap ? overridesMap[m.connector.toLowerCase()] : null;
+            let ov = overridesMap ? overridesMap[SolarEngine.normalizeConnectorName(m.connector)] : null;
             let enabled = !ov || ov.enabled !== false;
 
             let box = new St.BoxLayout({
@@ -1541,6 +1616,8 @@ var EyeBreakBar = class EyeBreakBar {
     constructor(callbacks) {
         this._callbacks = callbacks || {};
         this._signals = new SignalManager.SignalManager();
+        this._curveCacheKey = null;
+        this._curveCache = null;
         this._destroyed = false;
 
         this.actor = new St.BoxLayout({

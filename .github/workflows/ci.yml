@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GJS, gettext, and tzdata
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gjs gettext tzdata
+
+      - name: Validate JSON metadata and schema
+        run: |
+          python3 -m json.tool files/night-light-plus@atomicdonuts/metadata.json >/dev/null
+          python3 -m json.tool files/night-light-plus@atomicdonuts/settings-schema.json >/dev/null
+
+      - name: Check shell installer syntax
+        run: bash -n install.sh
+
+      - name: Validate translations
+        run: |
+          for f in po/*.po; do
+            [ -f "$f" ] || continue
+            msgfmt --check -o /dev/null "$f"
+          done
+
+      - name: Check JS module syntax
+        run: |
+          gjs -c '
+            const Gio = imports.gi.Gio;
+            const ByteArray = imports.byteArray;
+            const dir = Gio.File.new_for_path("files/night-light-plus@atomicdonuts");
+            const en = dir.enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null);
+            let info;
+            while ((info = en.next_file(null)) !== null) {
+              const name = info.get_name();
+              if (!name.endsWith(".js")) continue;
+              const f = dir.get_child(name);
+              const [, bytes] = f.load_contents(null);
+              const src = ByteArray.toString(bytes);
+              new Function(src);
+              print("Syntax OK:", name);
+            }
+          '
+
+      - name: Run headless unit tests (Europe/Rome DST)
+        run: TZ=Europe/Rome gjs tests/run_tests.js
+
+      - name: Smoke-test install.sh in temp HOME
+        run: |
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          HOME="$TMP/home" XDG_DATA_HOME="$TMP/xdg" ./install.sh
+          test -L "$TMP/xdg/cinnamon/applets/night-light-plus@atomicdonuts"
+          test -f "$TMP/xdg/cinnamon/applets/night-light-plus@atomicdonuts/metadata.json"
+          HOME="$TMP/home" XDG_DATA_HOME="$TMP/xdg" ./install.sh --uninstall
+          HOME="$TMP/home" XDG_DATA_HOME="$TMP/xdg" ./install.sh --copy
+          test -d "$TMP/xdg/cinnamon/applets/night-light-plus@atomicdonuts"
+          test -f "$TMP/xdg/cinnamon/applets/night-light-plus@atomicdonuts/applet.js"
+          HOME="$TMP/home" XDG_DATA_HOME="$TMP/xdg" ./install.sh --copy --force
+          HOME="$TMP/home" XDG_DATA_HOME="$TMP/xdg" ./install.sh --uninstall
+          test ! -e "$TMP/xdg/cinnamon/applets/night-light-plus@atomicdonuts"

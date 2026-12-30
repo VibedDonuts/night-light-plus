@@ -51,6 +51,24 @@ var CURVE_PRESETS = {
     ]
 };
 
+var normalizeConnectorName = function(raw) {
+    if (typeof raw !== 'string')
+        return '';
+    let c = raw.trim().toLowerCase();
+    c = c.replace(/^card\d+-/, '');
+    c = c.replace(/^hdmi-a-/, 'hdmi-');
+    return c;
+};
+
+var localDateAtHour = function(baseDate, dayOffset, fractionalHour) {
+    let d = baseDate instanceof Date ? baseDate : new Date();
+    let h = Math.floor(fractionalHour);
+    let remMin = (fractionalHour - h) * 60.0;
+    let m = Math.floor(remMin);
+    let s = Math.round((remMin - m) * 60.0);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (dayOffset || 0), h, m, s, 0);
+};
+
 var cloneKeyframes = function(list) {
     if (!Array.isArray(list))
         return [];
@@ -675,14 +693,34 @@ var _evaluateCustomCurve = function(h, cfg, solar, isSpline, dayTemp, dayBright,
 
     let minT = pts[0].temp;
     let maxT = pts[0].temp;
+    let minB = pts[0].bright;
+    let maxB = pts[0].bright;
     for (let i = 1; i < pts.length; i++) {
         if (pts[i].temp < minT) minT = pts[i].temp;
         if (pts[i].temp > maxT) maxT = pts[i].temp;
+        if (pts[i].bright < minB) minB = pts[i].bright;
+        if (pts[i].bright > maxB) maxB = pts[i].bright;
     }
 
-    let nightFactor = (maxT - minT >= 200)
-        ? clamp((maxT - temperature) / (maxT - minT), 0.0, 1.0)
-        : clamp((NEUTRAL_TEMP - temperature) / (NEUTRAL_TEMP - MIN_TEMP), 0.0, 1.0);
+    let hasTempRange = (maxT - minT) >= 200;
+    let hasBrightRange = (maxB - minB) >= 5;
+    let computeNF = (tVal, bVal) => {
+        let tempNF = hasTempRange
+            ? clamp((maxT - tVal) / (maxT - minT), 0.0, 1.0)
+            : clamp((NEUTRAL_TEMP - tVal) / (NEUTRAL_TEMP - MIN_TEMP), 0.0, 1.0);
+        let brightNF = hasBrightRange
+            ? clamp((maxB - bVal) / (maxB - minB), 0.0, 1.0)
+            : clamp((NEUTRAL_BRIGHTNESS - bVal) / (NEUTRAL_BRIGHTNESS - MIN_BRIGHTNESS), 0.0, 1.0);
+        if (hasTempRange && hasBrightRange)
+            return Math.max(tempNF, brightNF);
+        if (hasTempRange)
+            return tempNF;
+        if (hasBrightRange)
+            return brightNF;
+        return Math.max(tempNF, brightNF);
+    };
+
+    let nightFactor = computeNF(temperature, brightness);
 
     let phase = 'day';
     if (nightFactor <= 0.25) {
@@ -690,9 +728,9 @@ var _evaluateCustomCurve = function(h, cfg, solar, isSpline, dayTemp, dayBright,
     } else if (nightFactor >= 0.75) {
         phase = 'night';
     } else {
-        let prevT = evalFn(pts, 'temp', h - 0.05);
-        let nextT = evalFn(pts, 'temp', h + 0.05);
-        phase = (nextT <= prevT) ? 'transition-sunset' : 'transition-sunrise';
+        let prevNF = computeNF(evalFn(pts, 'temp', h - 0.05), evalFn(pts, 'bright', h - 0.05));
+        let nextNF = computeNF(evalFn(pts, 'temp', h + 0.05), evalFn(pts, 'bright', h + 0.05));
+        phase = (nextNF >= prevNF) ? 'transition-sunset' : 'transition-sunrise';
     }
 
     return {
@@ -905,14 +943,12 @@ var computeNextTransitionDate = function(nowDate, config) {
     let cfg = config || {};
     let curveMode = cfg.curveMode || 'trapezoid';
     let state = evaluateCycleAtHour(nowHour, cfg, now);
-    let midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
 
     if (curveMode === 'custom-polygon' || curveMode === 'custom-spline') {
         let pts = state.keyframes || normalizeKeyframes(cfg.curveKeyframes, cfg.dayTemperature, cfg.dayBrightness, cfg.nightTemperature, cfg.nightBrightness);
         for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
-            let dayDate = new Date(midnight.getTime() + dayOffset * 86400000);
             for (let i = 0; i < pts.length; i++) {
-                let candidate = new Date(dayDate.getTime() + pts[i].hour * 3600000);
+                let candidate = localDateAtHour(now, dayOffset, pts[i].hour);
                 if (candidate.getTime() > now.getTime() + 60000)
                     return candidate;
             }
@@ -925,7 +961,7 @@ var computeNextTransitionDate = function(nowDate, config) {
     let targetIsSunrise = (state.phase === 'night' || state.phase === 'transition-sunset');
 
     for (let dayOffset = 0; dayOffset <= 2; dayOffset++) {
-        let dayDate = new Date(midnight.getTime() + dayOffset * 86400000);
+        let dayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 0, 0, 0, 0);
         let solar = resolveScheduleTimes(cfg, dayDate);
         if (solar.polarDay || solar.polarNight)
             continue;
@@ -936,7 +972,7 @@ var computeNextTransitionDate = function(nowDate, config) {
             let w = computeTransitionWindows(solar.sunriseHour, solar.sunsetHour, durMin, offPct);
             boundaryHour = targetIsSunrise ? w.sunriseStart : w.sunsetStart;
         }
-        let candidate = new Date(dayDate.getTime() + boundaryHour * 3600000);
+        let candidate = localDateAtHour(now, dayOffset, boundaryHour);
         if (candidate.getTime() > now.getTime() + 60000) {
             return candidate;
         }

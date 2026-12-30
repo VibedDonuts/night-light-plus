@@ -121,60 +121,64 @@ var LocationService = class LocationService {
         }
 
         let cancellable = this._cancellable;
-        session.send_and_read_async(
-            msg,
-            GLib.PRIORITY_DEFAULT,
-            cancellable,
-            (sess, res) => {
-                if (this._destroyed) {
-                    this._inFlight = false;
-                    return;
-                }
-                let bytes = null;
-                try {
-                    bytes = sess.send_and_read_finish(res);
-                } catch (e) {
-                    if (e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+        try {
+            session.send_and_read_async(
+                msg,
+                GLib.PRIORITY_DEFAULT,
+                cancellable,
+                (sess, res) => {
+                    if (this._destroyed) {
                         this._inFlight = false;
                         return;
                     }
-                    this._tryEndpoint(index + 1, callback);
-                    return;
-                }
+                    let bytes = null;
+                    try {
+                        bytes = sess.send_and_read_finish(res);
+                    } catch (e) {
+                        if (e && e.matches && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+                            this._inFlight = false;
+                            return;
+                        }
+                        this._tryEndpoint(index + 1, callback);
+                        return;
+                    }
 
-                let status = msg.get_status();
-                if (status < 200 || status >= 300 || !bytes) {
-                    this._tryEndpoint(index + 1, callback);
-                    return;
-                }
+                    let status = msg.get_status();
+                    if (status < 200 || status >= 300 || !bytes) {
+                        this._tryEndpoint(index + 1, callback);
+                        return;
+                    }
 
-                let parsed = null;
-                try {
-                    let raw = bytes.get_data();
-                    let text = new TextDecoder('utf-8').decode(raw);
-                    let json = JSON.parse(text);
-                    parsed = endpoint.parse(json);
-                } catch (e) {
-                    parsed = null;
-                }
+                    let parsed = null;
+                    try {
+                        let raw = bytes.get_data();
+                        let text = new TextDecoder('utf-8').decode(raw);
+                        let json = JSON.parse(text);
+                        parsed = endpoint.parse(json);
+                    } catch (e) {
+                        parsed = null;
+                    }
 
-                if (!parsed || Math.abs(parsed.lat) > 90 || Math.abs(parsed.lon) > 180) {
-                    this._tryEndpoint(index + 1, callback);
-                    return;
-                }
+                    if (!parsed || Math.abs(parsed.lat) > 90 || Math.abs(parsed.lon) > 180) {
+                        this._tryEndpoint(index + 1, callback);
+                        return;
+                    }
 
-                this._inFlight = false;
-                this._cancellable = null;
-                if (typeof callback === 'function') {
-                    callback(null, {
-                        lat: _round2(_clamp(parsed.lat, -89.0, 89.0)),
-                        lon: _round2(_clamp(parsed.lon, -180.0, 180.0)),
-                        city: parsed.city,
-                        country: parsed.country
-                    });
+                    this._inFlight = false;
+                    this._cancellable = null;
+                    if (typeof callback === 'function') {
+                        callback(null, {
+                            lat: _round2(_clamp(parsed.lat, -89.0, 89.0)),
+                            lon: _round2(_clamp(parsed.lon, -180.0, 180.0)),
+                            city: parsed.city,
+                            country: parsed.country
+                        });
+                    }
                 }
-            }
-        );
+            );
+        } catch (e) {
+            this._tryEndpoint(index + 1, callback);
+        }
     }
 
     cancel() {

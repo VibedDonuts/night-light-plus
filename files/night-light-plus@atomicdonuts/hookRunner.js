@@ -105,7 +105,7 @@ var HookRunner = class HookRunner {
 
             let argv = isExec
                 ? [job.path, 'period-changed', job.oldPhase, job.newPhase]
-                : ['/bin/sh', job.path, 'period-changed', job.oldPhase, job.newPhase];
+                : ['/bin/sh', '--', job.path, 'period-changed', job.oldPhase, job.newPhase];
 
             let proc = launcher.spawnv(argv);
             proc.wait_check_async(this._cancellable, (p, res) => {
